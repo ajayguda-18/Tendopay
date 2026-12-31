@@ -1,95 +1,47 @@
 package com.samplebank.card;
 
-import com.samplebank.card.dto.CardIssueRequest;
-import com.samplebank.card.dto.CardIssueResponse;
-import com.samplebank.card.dto.PinAuditEntry;
-import com.samplebank.card.dto.PinSetupRequest;
-import com.samplebank.card.dto.PinSetupResponse;
-import com.samplebank.card.exception.CardServiceException;
-import com.samplebank.card.service.CardService;
-import org.junit.jupiter.api.BeforeEach;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
+@SpringBootTest
+@ActiveProfiles("test")
 class CardServiceTest {
+    @Autowired CardService cards;
+    @Autowired PinService pins;
+    @Autowired JdbcTemplate db;
+    private final String doc = "DEMO-123";
+    private final CardService.Issue approval = new CardService.Issue(UUID.randomUUID(),"APPROVED","GOLD",20000,doc);
 
-    private CardService cardService;
-
-    @BeforeEach
-    void setUp() {
-        cardService = new CardService();
+    @Test void pendingDocumentsCannotIssue() {
+        var pending = new CardService.Issue(UUID.randomUUID(),"DOCUMENTS_REQUIRED",null,null,doc);
+        assertEquals(422, assertThrows(Failure.class, () -> cards.issue(pending)).status);
     }
-
-    @Test
-    void issuesExpectedTiersForScores() {
-        CardIssueResponse platinum = cardService.issueCard(new CardIssueRequest("app-500", "APPROVED", 500, "id-500"));
-        assertEquals("PLATINUM", platinum.cardType());
-        assertEquals(40000, platinum.limitUsd());
-        assertNotNull(platinum.cardId());
-        assertNotNull(platinum.temporaryPin());
-        assertFalse(platinum.pinSet());
-
-        CardIssueResponse gold = cardService.issueCard(new CardIssueRequest("app-300", "APPROVED", 300, "id-300"));
-        assertEquals("GOLD", gold.cardType());
-        assertEquals(20000, gold.limitUsd());
-
-        CardIssueResponse visa = cardService.issueCard(new CardIssueRequest("app-150", "APPROVED", 150, "id-150"));
-        assertEquals("VISA", visa.cardType());
-        assertEquals(10000, visa.limitUsd());
-
-        CardIssueResponse docs = cardService.issueCard(new CardIssueRequest("app-50", "DOCUMENTS_REQUIRED", 50, "id-50"));
-        assertEquals("DOCUMENTS_REQUIRED", docs.status());
-        assertNull(docs.cardId());
-        assertNull(docs.cardType());
-        assertNull(docs.limitUsd());
-        assertNull(docs.temporaryPin());
+    @Test void duplicateDoesNotRevealSecrets() {
+        var one = cards.issue(approval);
+        var two = cards.issue(approval);
+        assertEquals(one.cardId(), two.cardId());
+        assertNull(two.firstTimePin());
+        assertNull(two.cardNumber());
     }
-
-    @Test
-    void preventsDuplicateCardGeneration() {
-        CardIssueResponse first = cardService.issueCard(new CardIssueRequest("app-dup", "APPROVED", 500, "id-dup"));
-        CardIssueResponse second = cardService.issueCard(new CardIssueRequest("app-dup", "APPROVED", 500, "id-dup"));
-
-        assertEquals(first.cardId(), second.cardId());
-        assertNull(second.temporaryPin());
-    }
-
-    @Test
-    void handlesFirstTimePinChangeAndRecordsAudit() {
-        CardIssueResponse issued = cardService.issueCard(new CardIssueRequest("app-pin", "APPROVED", 300, "id-pin"));
-
-        PinSetupResponse setup = cardService.setupPin(new PinSetupRequest(
-                issued.cardId(),
-                "id-pin",
-                issued.temporaryPin(),
-                "9876",
-                "9876"
-        ));
-
-        assertEquals("PIN_SET", setup.status());
-        assertTrue(cardService.getCard(issued.cardId()).pinSet());
-
-        List<PinAuditEntry> audit = cardService.getAuditEntries(issued.cardId());
-        assertEquals(1, audit.size());
-        assertEquals("PIN_SET", audit.getFirst().action());
-
-        CardServiceException duplicate = assertThrows(CardServiceException.class, () ->
-                cardService.setupPin(new PinSetupRequest(
-                        issued.cardId(),
-                        "id-pin",
-                        issued.temporaryPin(),
-                        "4321",
-                        "4321"
-                )));
-        assertEquals(HttpStatus.CONFLICT, duplicate.getStatus());
+    @Test void pinChangeIsAuditedExactlyOnce() {
+        var card = cards.issue(approval);
+        String id = card.cardId();
+        String pin = card.firstTimePin();
+        var wrong = new PinService.Setup(card.cardNumber(),"0000",doc,"0123","0123");
+        var correct = new PinService.Setup(card.cardNumber(),pin,doc,"0123","0123");
+        assertThrows(Failure.class, () -> pins.setup(id,wrong));
+        assertFalse(cards.view(id).pinSetupComplete());
+        pins.setup(id,correct);
+        assertTrue(cards.view(id).pinSetupComplete());
+        assertEquals(409, assertThrows(Failure.class, () -> pins.setup(id,correct)).status);
+        assertEquals(1,db.queryForObject("select count(*) from pin_audits where card_id=?",Integer.class,id));
+        String saved = db.queryForObject("select pin_verifier from demo_cards where card_id=?",String.class,id);
+        assertFalse(Pins.matches(pin,saved));
+        assertTrue(Pins.matches("0123",saved));
     }
 }

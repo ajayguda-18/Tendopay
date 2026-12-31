@@ -1,0 +1,11 @@
+package com.samplebank.card;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class CardServer {
+    public static void main(String[] args) {
+        SpringApplication.run(CardServer.class, args);
+    }
+}
