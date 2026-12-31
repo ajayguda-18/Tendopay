@@ -1,0 +1,9 @@
+{
+  "fullName": "Sample Applicant 5",
+  "email": "documents@example.com",
+  "employmentType": "SALARIED",
+  "annualSalaryUsd": 49999,
+  "existingCardCount": 0,
+  "documentType": "PASSPORT",
+  "documentNumber": "DEMO-ID-05"
+}

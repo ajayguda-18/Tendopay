@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.jks
+*.log
+*.class
+node_modules/
+dist/
+target/
+coverage/
+.idea/
+*.iml
+.DS_Store
+application-local.*

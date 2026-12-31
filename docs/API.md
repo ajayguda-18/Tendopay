@@ -1,0 +1,58 @@
+# API agreement for the first demo
+
+The Spring Boot gateway will expose four customer operations. The Java simulator on port 8088 serves canned examples of these operations. Each operation below names the teammate building the actual implementation.
+
+| Method and path | Owner | Expected response |
+|---|---|---|
+| `POST /api/applications` | 1 | 202 with applicationId and SUBMITTED after validation, or 400 for invalid input |
+| `GET /api/applications/{applicationId}` | 1 serves, 2 supplies decision and UI | 200 with the current status and available decision fields |
+| `GET /api/cards/{cardId}` | 3 | 200 with a masked number and PIN setup flag, or 404 when unavailable |
+| `POST /api/pin/setup` | 3 | 200 PIN_SET, 400 for invalid inputs or 409 if setup is complete |
+
+Example submission body is in [platinum.json](../api/fixtures/platinum.json). Send JSON with Content-Type application/json. Use the returned applicationId to read the decision. The simulator makes it immediately available. The React client should also handle SUBMITTED while asynchronous processing runs, stop checking on a final decision, and offer a retry on a timeout.
+
+```json
+{
+  "applicationId": "platinum",
+  "status": "APPROVED",
+  "score": 500,
+  "cardType": "PLATINUM",
+  "limitUsd": 40000,
+  "cardId": "card-platinum"
+}
+```
+
+For DOCUMENTS_REQUIRED, cardType, limitUsd and cardId are null. End the flow there. For APPROVED, wait for cardId before displaying PIN setup. Use a consistent error body such as `{"code":"INVALID_SALARY","message":"Annual salary must be nonnegative."}`. Do not return PINs or document numbers in status or error responses.
+
+## Cases to implement in JUnit
+
+| Fixture | Annual USD | Existing cards | Saved score | Expected result |
+|---|---:|---:|---:|---|
+| platinum | 250,000 | 1 | — | 500 • Platinum • $40,000 |
+| gold | 250,000 | 2 | — | 300 • Gold • $20,000 |
+| visa-low | 50,000 | 0 | — | 150 • Visa • $10,000 |
+| visa-high | 200,000 | 1 | — | 150 • Visa • $10,000 |
+| documents | 49,999 | 0 | — | 50 • Additional documents |
+| existing | 60,000 | 0 | 300 | 300 • Gold • $20,000 |
+| invalid | −1 | 0 | — | Validation error before scoring |
+
+**Confirm with the evaluator.** The examples use a saved score first. If absent, two or more cards take priority over salary. Both $50,000 and $200,000 qualify for score 150. The brief gives no rejection threshold. Keep score 50 as a request for documents. Do not turn a provider error or an unmapped score into a rejection or approval.
+
+## How the three modules connect
+
+1. **Member 1** validates required personal, employment and identity fields and nonnegative salary and card count. Store the customer and application in PostgreSQL. Send only internal identifiers for the credit check. Identity verification can use a local test double or an enabled sandbox.
+2. **Member 2** retrieves the validated inputs using the application ID. Reuse a saved score or calculate and persist one if missing. Send a decision to Member 1 and Member 3. A proposed Kafka topic is `application.decided` with eventId, applicationId, status, score, cardType and limitUsd. Each consumer needs its own consumer group. Keep external bureau scores separate unless the evaluator approves a mapping to the four project scores.
+3. **Member 3** issues a demo card only for APPROVED and makes repeated events safe by enforcing a unique application ID per card. Return cardId to Member 1. Validate the card, original identity, one-use PIN, new PIN and confirmation, then update the credential and audit record in one transaction. The simulator only toggles a flag.
+4. **Member 1** displays the decision and sends an optional test notification. Delivery failure must leave the saved decision unchanged.
+
+Identity checks, rating, eligibility, card issuance and email are internal operations. They can use private REST endpoints or message handlers. Keep the customer-facing API separate. Verify application and card ownership in the real services. Keep PINs, full card numbers and document IDs out of logs, events and emails. Use only synthetic test data. Keep provider credentials in backend environment variables and out of Git.
+
+## Optional sandbox connections
+
+Start with local test doubles. Enable the following integrations only when your account has access. Use an explicit local or sandbox mode and surface provider errors to the team. The simulator never calls these services.
+
+- Member 1 — [Stripe Identity](https://docs.stripe.com/identity) and [Resend test email](https://resend.com/docs/dashboard/emails/send-test-emails)
+- Member 2 — [Experian developer sandbox](https://developer.experian.com/get-started)
+- Member 3 — [Stripe Issuing tests](https://docs.stripe.com/issuing/testing)
+
+Reference for the collection format is the [Postman v2.1 schema](https://schema.postman.com/collection/json/v2.1.0/draft-07/collection.json). The collection checks the local examples. For integration tests, capture the IDs generated by the real services, authenticate each user and wait for the asynchronous decision.

@@ -1,0 +1,636 @@
+{
+  "info": {
+    "name": "Sample Bank | Local contract demo",
+    "description": "Start java tools/Demo.java from the project root. Run all requests in order. Only synthetic test values.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8088",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Check demo server",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"mode\": \"LOCAL_FIXTURES\", \"status\": \"UP\"};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Submit platinum",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/applications",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Sample Applicant 1\",\n  \"email\": \"platinum@example.com\",\n  \"employmentType\": \"SALARIED\",\n  \"annualSalaryUsd\": 250000,\n  \"existingCardCount\": 1,\n  \"documentType\": \"PASSPORT\",\n  \"documentNumber\": \"DEMO-ID-01\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"applicationId\": \"platinum\", \"status\": \"SUBMITTED\"};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read decision for platinum",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/applications/platinum"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"applicationId\": \"platinum\", \"status\": \"APPROVED\", \"score\": 500, \"cardType\": \"PLATINUM\", \"limitUsd\": 40000, \"cardId\": \"card-platinum\"};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Submit gold",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/applications",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Sample Applicant 2\",\n  \"email\": \"gold@example.com\",\n  \"employmentType\": \"SALARIED\",\n  \"annualSalaryUsd\": 250000,\n  \"existingCardCount\": 2,\n  \"documentType\": \"PASSPORT\",\n  \"documentNumber\": \"DEMO-ID-02\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"applicationId\": \"gold\", \"status\": \"SUBMITTED\"};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read decision for gold",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/applications/gold"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"applicationId\": \"gold\", \"status\": \"APPROVED\", \"score\": 300, \"cardType\": \"GOLD\", \"limitUsd\": 20000, \"cardId\": \"card-gold\"};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Submit visa-low",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/applications",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Sample Applicant 3\",\n  \"email\": \"visa-low@example.com\",\n  \"employmentType\": \"SALARIED\",\n  \"annualSalaryUsd\": 50000,\n  \"existingCardCount\": 0,\n  \"documentType\": \"PASSPORT\",\n  \"documentNumber\": \"DEMO-ID-03\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"applicationId\": \"visa-low\", \"status\": \"SUBMITTED\"};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read decision for visa-low",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/applications/visa-low"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"applicationId\": \"visa-low\", \"status\": \"APPROVED\", \"score\": 150, \"cardType\": \"VISA\", \"limitUsd\": 10000, \"cardId\": \"card-visa-low\"};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Submit visa-high",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/applications",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Sample Applicant 4\",\n  \"email\": \"visa-high@example.com\",\n  \"employmentType\": \"SALARIED\",\n  \"annualSalaryUsd\": 200000,\n  \"existingCardCount\": 1,\n  \"documentType\": \"PASSPORT\",\n  \"documentNumber\": \"DEMO-ID-04\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"applicationId\": \"visa-high\", \"status\": \"SUBMITTED\"};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read decision for visa-high",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/applications/visa-high"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"applicationId\": \"visa-high\", \"status\": \"APPROVED\", \"score\": 150, \"cardType\": \"VISA\", \"limitUsd\": 10000, \"cardId\": \"card-visa-high\"};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Submit documents",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/applications",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Sample Applicant 5\",\n  \"email\": \"documents@example.com\",\n  \"employmentType\": \"SALARIED\",\n  \"annualSalaryUsd\": 49999,\n  \"existingCardCount\": 0,\n  \"documentType\": \"PASSPORT\",\n  \"documentNumber\": \"DEMO-ID-05\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"applicationId\": \"documents\", \"status\": \"SUBMITTED\"};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read decision for documents",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/applications/documents"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"applicationId\": \"documents\", \"status\": \"DOCUMENTS_REQUIRED\", \"score\": 50, \"cardType\": null, \"limitUsd\": null, \"cardId\": null};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Submit existing",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/applications",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Sample Applicant 6\",\n  \"email\": \"existing@example.com\",\n  \"employmentType\": \"SALARIED\",\n  \"annualSalaryUsd\": 60000,\n  \"existingCardCount\": 0,\n  \"documentType\": \"PASSPORT\",\n  \"documentNumber\": \"DEMO-ID-06\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"applicationId\": \"existing\", \"status\": \"SUBMITTED\"};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read decision for existing",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/applications/existing"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"applicationId\": \"existing\", \"status\": \"APPROVED\", \"score\": 300, \"cardType\": \"GOLD\", \"limitUsd\": 20000, \"cardId\": \"card-existing\"};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject a negative salary",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/applications",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Sample Applicant 7\",\n  \"email\": \"invalid@example.com\",\n  \"employmentType\": \"SALARIED\",\n  \"annualSalaryUsd\": -1,\n  \"existingCardCount\": 0,\n  \"documentType\": \"PASSPORT\",\n  \"documentNumber\": \"DEMO-ID-07\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"code\": \"INVALID_SALARY\"};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "No card for pending documents",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/cards/card-documents"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"code\": \"NOT_FOUND\"};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read masked card",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/cards/card-platinum"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"cardId\": \"card-platinum\", \"maskedNumber\": \"**** 0000\", \"pinSetupComplete\": false};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject mismatched PIN confirmation",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/pin/setup",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cardNumber\": \"DEMO-CARD-0000\",\n  \"firstTimePin\": \"1111\",\n  \"documentNumber\": \"DEMO-ID-01\",\n  \"newPin\": \"2222\",\n  \"confirmPin\": \"3333\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"code\": \"INVALID_PIN_SETUP\"};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Complete the first PIN change",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/pin/setup",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cardNumber\": \"DEMO-CARD-0000\",\n  \"firstTimePin\": \"1111\",\n  \"documentNumber\": \"DEMO-ID-01\",\n  \"newPin\": \"2222\",\n  \"confirmPin\": \"2222\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"status\": \"PIN_SET\"};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Block repeated setup",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/pin/setup",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cardNumber\": \"DEMO-CARD-0000\",\n  \"firstTimePin\": \"1111\",\n  \"documentNumber\": \"DEMO-ID-01\",\n  \"newPin\": \"2222\",\n  \"confirmPin\": \"2222\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"code\": \"PIN_ALREADY_SET\"};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Confirm PIN setup flag",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/cards/card-platinum"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Expected response fields\", function () {",
+              "  const expected = {\"cardId\": \"card-platinum\", \"maskedNumber\": \"**** 0000\", \"pinSetupComplete\": true};",
+              "  const actual = pm.response.json();",
+              "  Object.keys(expected).forEach(key => pm.expect(actual[key], key).to.eql(expected[key]));",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
